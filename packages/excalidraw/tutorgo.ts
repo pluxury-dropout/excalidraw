@@ -140,6 +140,47 @@ export const continueList = (
 };
 
 /**
+ * Backspace в начале строки списка (перед курсором только отступ и маркер):
+ * пустой пункт стирается целиком вместе с переводом строки — курсор в конце
+ * предыдущей строки; у пункта с текстом снимается отступ с маркером. Перед
+ * курсором только пробелы — стирается до предыдущего шага Tab (LIST_INDENT),
+ * а не по пробелу. null — обычный Backspace.
+ */
+export const listBackspace = (
+  value: string,
+  cursor: number,
+): { value: string; cursor: number } | null => {
+  const lineStart = value.lastIndexOf("\n", cursor - 1) + 1;
+  const before = value.slice(lineStart, cursor);
+  if (!before) {
+    return null;
+  }
+  if (/^\s+$/.test(before)) {
+    const cut = before.length % LIST_INDENT.length || LIST_INDENT.length;
+    return {
+      value: value.slice(0, cursor - cut) + value.slice(cursor),
+      cursor: cursor - cut,
+    };
+  }
+  const m = before.match(LIST_ITEM);
+  if (!m || m[0].length !== before.length) {
+    return null;
+  }
+  const lineEndIdx = value.indexOf("\n", cursor);
+  const lineEnd = lineEndIdx === -1 ? value.length : lineEndIdx;
+  if (lineEnd === cursor && lineStart > 0) {
+    return {
+      value: value.slice(0, lineStart - 1) + value.slice(lineEnd),
+      cursor: lineStart - 1,
+    };
+  }
+  return {
+    value: value.slice(0, lineStart) + value.slice(cursor),
+    cursor: lineStart,
+  };
+};
+
+/**
  * `event.key` для сверки с шорткатами. На нелатинской раскладке (русской и
  * т.п.) буква берётся с физической клавиши (`event.code` = `KeyR` → «r»):
  * хоткеи работают без переключения языка. Латинская раскладка не трогается —

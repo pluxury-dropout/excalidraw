@@ -50,7 +50,7 @@ import {
 } from "./containerCache";
 import { getTextWidth } from "./textMeasurements";
 import { normalizeText } from "./textMeasurements";
-import { continueList, startList } from "../tutorgo";
+import { continueList, listBackspace, startList } from "../tutorgo";
 
 const getTransform = (
   width: number,
@@ -416,6 +416,17 @@ export const textWysiwyg = ({
     ) {
       event.preventDefault();
     } else if (
+      // tutorgo: Backspace снимает маркер списка и отступ одним нажатием
+      event.key === KEYS.BACKSPACE &&
+      !event.shiftKey &&
+      !event[KEYS.CTRL_OR_CMD] &&
+      !event.altKey &&
+      !event.isComposing &&
+      editable.selectionStart === editable.selectionEnd &&
+      handleListBackspace()
+    ) {
+      event.preventDefault();
+    } else if (
       event.key === KEYS.TAB ||
       (event[KEYS.CTRL_OR_CMD] &&
         (event.code === CODES.BRACKET_LEFT ||
@@ -432,6 +443,17 @@ export const textWysiwyg = ({
       // We must send an input event to resize the element
       editable.dispatchEvent(new Event("input"));
     }
+  };
+
+  const handleListBackspace = () => {
+    const next = listBackspace(editable.value, editable.selectionStart);
+    if (!next) {
+      return false;
+    }
+    editable.value = next.value;
+    editable.selectionStart = editable.selectionEnd = next.cursor;
+    editable.dispatchEvent(new Event("input"));
+    return true;
   };
 
   const handleListEnter = () => {
@@ -635,6 +657,25 @@ export const textWysiwyg = ({
     editable.remove();
   };
 
+  // tutorgo: alt-tab или переход на другую вкладку уводит фокус у всего окна —
+  // это не конец ввода. textarea остаётся document.activeElement, и браузер сам
+  // вернёт в неё фокус, когда окно снова станет активным. Клик в iframe (видео
+  // на доске) тоже снимает фокус с документа, но там ввод закончен.
+  const onEditableBlur = () => {
+    if (document.hasFocus()) {
+      handleSubmit();
+      return;
+    }
+    setTimeout(() => {
+      if (
+        editable.onblur === onEditableBlur &&
+        document.activeElement instanceof HTMLIFrameElement
+      ) {
+        handleSubmit();
+      }
+    });
+  };
+
   const bindBlurEvent = (event?: MouseEvent) => {
     window.removeEventListener("pointerup", bindBlurEvent);
     // Deferred so that the pointerdown that initiates the wysiwyg doesn't
@@ -648,7 +689,7 @@ export const textWysiwyg = ({
       target.classList.contains("properties-trigger");
 
     setTimeout(() => {
-      editable.onblur = handleSubmit;
+      editable.onblur = onEditableBlur;
 
       // case: clicking on the same property → no change → no update → no focus
       if (!isPropertiesTrigger) {

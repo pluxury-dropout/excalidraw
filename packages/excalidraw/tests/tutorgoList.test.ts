@@ -1,5 +1,5 @@
 // tutorgo: пробел начинает список, Enter его продолжает.
-import { continueList, startList } from "../tutorgo";
+import { continueList, listBackspace, startList } from "../tutorgo";
 
 // «|» — курсор сразу после набранного пробела
 const space = (text: string) => {
@@ -68,5 +68,39 @@ describe("tutorgo: continueList", () => {
     expect(enter("1.5 кг|")).toBeNull();
     expect(enter("-a|")).toBeNull();
     expect(enter("1|. a")).toBeNull();
+  });
+});
+
+// «|» — курсор
+const backspace = (text: string) => {
+  const at = text.indexOf("|");
+  const r = listBackspace(text.replace("|", ""), at);
+  return r && r.value.slice(0, r.cursor) + "|" + r.value.slice(r.cursor);
+};
+
+describe("tutorgo: listBackspace", () => {
+  it.each([
+    // пустой пункт — стирается вместе со строкой, курсор на предыдущей
+    ["    1. a\n    2. |", "    1. a|"],
+    ["    • a\n    • |\nx", "    • a|\nx"],
+    // пункт с текстом — снимается отступ с маркером
+    ["    • |текст", "|текст"],
+    ["x\n    1. |a", "x\n|a"],
+    // пустой пункт в первой строке — просто пустая строка
+    ["    • |", "|"],
+    // только отступ — до предыдущего шага Tab
+    ["        |", "    |"],
+    ["    |a", "|a"],
+    ["      |", "    |"],
+  ])("%j → %j", (before, after) => {
+    expect(backspace(before)).toBe(after);
+  });
+
+  it("не начало пункта — обычный Backspace", () => {
+    expect(backspace("|")).toBeNull();
+    expect(backspace("x\n|")).toBeNull();
+    expect(backspace("    1. a|")).toBeNull();
+    expect(backspace("текст |")).toBeNull();
+    expect(backspace("    1.|")).toBeNull();
   });
 });
