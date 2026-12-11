@@ -3,5 +3,7 @@
 .excalidraw {
   .Avatar {
     @include avatarStyles;
+    // tutorgo: цвет участника стал насыщенным (clients.ts) — тёмная буква на нём не читается
+    color: #fff;
   }
 }

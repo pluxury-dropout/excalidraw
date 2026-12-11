@@ -1,5 +1,4 @@
 import {
-  COLOR_CHARCOAL_BLACK,
   COLOR_VOICE_CALL,
   COLOR_WHITE,
   THEME,
@@ -35,8 +34,10 @@ export const getClientColor = (
   // we want to get a multiple of 10 number in the range of 0-360 (in other
   // words a hue value of step size 10). There are 37 such values including 0.
   const hue = (hash % 37) * 10;
-  const saturation = 100;
-  const lightness = 83;
+  // tutorgo: насыщенный цвет вместо пастели (100%/83%) — пастельный курсор с
+  // белой обводкой пропадал на белой доске, картинках и PDF; как у новой доски
+  const saturation = 70;
+  const lightness = 45;
 
   return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
 };
@@ -147,6 +148,9 @@ export const renderRemoteCursors = ({
     context.strokeStyle = COLOR_WHITE;
     context.lineWidth = 6;
     context.lineJoin = "round";
+    // tutorgo: тень под белой обводкой — стрелка видна и на белом, и на тёмном
+    context.shadowColor = "rgba(0, 0, 0, 0.35)";
+    context.shadowBlur = 2;
     context.beginPath();
     context.moveTo(x, y);
     context.lineTo(x + 0, y + 14);
@@ -155,6 +159,8 @@ export const renderRemoteCursors = ({
     context.closePath();
     context.stroke();
     context.fill();
+    context.shadowColor = "transparent";
+    context.shadowBlur = 0;
 
     // Arrow
     context.fillStyle = background;
@@ -214,7 +220,8 @@ export const renderRemoteCursors = ({
       } else {
         roundRect(context, boxX, boxY, boxWidth, boxHeight, 8, COLOR_WHITE);
       }
-      context.fillStyle = COLOR_CHARCOAL_BLACK;
+      // tutorgo: белое имя — фон плашки теперь насыщенный, не пастельный
+      context.fillStyle = COLOR_WHITE;
 
       context.fillText(
         username,
