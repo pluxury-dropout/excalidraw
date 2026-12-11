@@ -37,9 +37,23 @@ export const ELEMENT_TRANSLATE_AMOUNT = 1;
 export const TEXT_TO_CENTER_SNAP_THRESHOLD = 30;
 export const SHIFT_LOCKING_ANGLE = Math.PI / 12;
 export const DEFAULT_LASER_COLOR = "red";
+// tutorgo: свои крестик и I-beam вместо системных. Системные на Windows —
+// инвертирующие (XOR); при активной перерисовке Chrome выводит страницу через
+// аппаратные оверлеи, инверсия ломается, курсор белеет и пропадает на белом
+// (Chromium #40239916, открыт; обход по совету Chromium — цветная картинка вместо
+// XOR, так делает tldraw). Тёмная линия, белая кайма, тень — видно на любом фоне.
+// В режиме высокой контрастности Windows оставляем системные: там их выбрал пользователь.
+const svgCursor = (paths: string, fallback: string) =>
+  typeof window !== "undefined" &&
+  window.matchMedia?.("(forced-colors: active)").matches
+    ? fallback
+    : `url("data:image/svg+xml,${encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none"><defs><filter id="s"><feDropShadow dx="0" dy="1" stdDeviation="1" flood-opacity=".4"/></filter></defs><g filter="url(#s)"><path d="${paths}" stroke="#fff" stroke-width="3" stroke-linecap="square"/><path d="${paths}" stroke="#1b1b1f" stroke-width="1"/></g></svg>`,
+      )}") 12 12, ${fallback}`;
+
 export const CURSOR_TYPE = {
-  TEXT: "text",
-  CROSSHAIR: "crosshair",
+  TEXT: svgCursor("M9.5 4.5h6M12.5 4.5v16M9.5 20.5h6", "text"),
+  CROSSHAIR: svgCursor("M12.5 4v17M4 12.5h17", "crosshair"),
   GRABBING: "grabbing",
   GRAB: "grab",
   POINTER: "pointer",
